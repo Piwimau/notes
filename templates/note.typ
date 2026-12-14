@@ -35,7 +35,7 @@
     paper: "a4",
     header: context {
       if counter(page).get().first() > 1 {
-        set text(fill: luma(125), size: 10pt)
+        set text(fill: luma(100), size: 10pt)
         grid(
           columns: (1fr, auto),
           align: (left, right),
@@ -54,7 +54,7 @@
       }
     },
     footer: context {
-      set text(fill: luma(125), size: 10pt)
+      set text(fill: luma(100), size: 10pt)
       line(length: 100%, stroke: 0.5pt + luma(235))
       v(-0.25em)
       align(right)[
@@ -92,12 +92,16 @@
   show figure: set block(spacing: 1.5em)
   show figure.caption: emph
   show figure.where(kind: table): set figure.caption(position: top)
+  show link: it => {
+    set text(fill: luma(100))
+    underline(offset: 2pt)[#it]
+  }
   v(-0.5cm)
   std.title()
   let meta = ()
   if date != none {
     meta.push(text(
-      fill: luma(125),
+      fill: luma(100),
       size: 10pt,
       date.display("[year]-[month]-[day]"),
     ))
@@ -106,7 +110,7 @@
     meta.push(tags.map(tag).join(h(0.25em)))
   }
   if meta.len() > 0 {
-    meta.join(text(fill: luma(125), size: 10pt)[#h(0.5em)·#h(0.5em)])
+    meta.join(text(fill: luma(100), size: 10pt)[#h(0.5em)·#h(0.5em)])
   }
   line(length: 100%, stroke: 0.5pt + luma(235))
   body
@@ -204,3 +208,12 @@
   title: title,
   body,
 )
+
+/// Renders a command snippet without line numbers.
+///
+/// - body (content): A raw block containing the command.
+/// -> content
+#let command(body) = {
+  show: codly.set_(number-enabled: false)
+  body
+}
