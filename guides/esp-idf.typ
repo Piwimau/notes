@@ -1,7 +1,7 @@
 #import "../templates/note.typ": *
 
 #show: note.with(
-  date: datetime(year: 2026, month: 12, day: 14),
+  date: datetime(year: 2026, month: 12, day: 15),
   tags: ("esp-idf", "esp32", "embedded"),
   title: "ESP-IDF",
 )
@@ -21,7 +21,7 @@ instructions shown below assume a recent installation of Fedora Linux.
 
 + Install the prerequisites:
 
-  #command[
+  #snippet(number-enabled: false)[
     ```sh
     sudo dnf install git wget flex bison gperf ccache libffi-devel openssl-devel dfu-util libusb1 libgcrypt glib2 pixman SDL2 libslirp
     ```
@@ -35,7 +35,7 @@ instructions shown below assume a recent installation of Fedora Linux.
 
 + Install the EIM:
 
-  #command[
+  #snippet(number-enabled: false)[
     ```sh
     sudo rpm --import https://dl.espressif.com/dl/eim/eim.asc
     sudo curl -fsSL https://dl.espressif.com/dl/eim/rpm/eim.repo -o /etc/yum.repos.d/espressif-eim.repo
@@ -52,7 +52,7 @@ instructions shown below assume a recent installation of Fedora Linux.
 
 + Install ESP-IDF:
 
-  #command[
+  #snippet(number-enabled: false)[
     ```sh
     eim install              # Install the latest stable version.
     eim install -i <version> # Install a specific version (e.g., v6.1.1).
@@ -61,6 +61,8 @@ instructions shown below assume a recent installation of Fedora Linux.
   ]
 
   For more configuration options, see `eim install --help`.
+
+#pagebreak()
 
 = Usage
 
@@ -72,7 +74,7 @@ about an individual command.
 
 Installations of ESP-IDF are managed using the following commands:
 
-#command[
+#snippet(number-enabled: false)[
   ```sh
   eim list                # List installed versions.
   eim install             # Install versions.
@@ -90,26 +92,38 @@ management require an activated environment. By default, activation scripts for
 the relevant version are written to `~/.espressif/tools/` during installation,
 which must be run in the current shell:
 
-#command[
+#snippet(number-enabled: false)[
   ```sh
   source ~/.espressif/tools/activate_idf_<version>.sh
   ```
 ]
 
-A modern and nice alternative is to use `eim shell`, which opens a subshell with
-all tools automatically made available. To exit the subshell, use `Ctrl+D`. It
-is also possible to run a single command inside the ESP-IDF environment:
+A modern and nice alternative is to use the following command, which opens a
+subshell with all tools automatically made available:
 
-#command[
+#snippet(number-enabled: false)[
   ```sh
-  eim run <command>
+  eim shell
   ```
+]
+
+To exit the subshell, use `Ctrl+D`.
+
+#tip-callout(title: "Single Command Execution")[
+  It is also possible to run just a single command inside an ESP-IDF
+  environment:
+
+  #snippet(number-enabled: false)[
+    ```sh
+    eim run <command>
+    ```
+  ]
 ]
 
 Once inside an activated environment, the typical development workflow uses the
 following commands:
 
-#command[
+#snippet(number-enabled: false)[
   ```sh
   idf.py create-project [option]... <name> # Create a project.
   idf.py set-target <target>               # Set the target chip (e.g., esp32c6).
@@ -129,10 +143,124 @@ following commands:
   Additionally, different build directories can be used to avoid rebuilding the
   entire project whenever the target chip changes:
 
-  #command[
+  #snippet(number-enabled: false)[
     ```sh
     idf.py -B build/<target> -D SDKCONFIG=<config> set-target <target>
     idf.py -B build/<target> -D SDKCONFIG=<config> build
     ```
   ]
+]
+
+== Managing Components
+
+An ESP-IDF project consists of one or more _components_. These building blocks
+are placed in separate directories, compiled as static libraries, and linked to
+the final executable. Some components are provided by ESP-IDF itself, others
+come from the #link(
+  "https://components.espressif.com/",
+)[ESP Component Registry] (essentially third-party libraries), and it is also
+possible to develop specialized components for a project. Each project has a
+`main` component that requires all other components referenced by the
+application.
+
+By convention, components are placed in a `components/` directory on the same
+level as the project's `CMakeLists.txt`, such that they can be discovered
+automatically. If components are organized differently, it might be necessary to
+add the directories explicitly:
+
+#snippet[
+  ```cmake
+  set(EXTRA_COMPONENT_DIRS <dirs>)
+  ```
+]
+
+To create a component, use the following command:
+
+#snippet(number-enabled: false)[
+  ```sh
+  idf.py create-component -C <dir> <name>
+  ```
+]
+
+For example, with `<dir>=components` and `<name>=marker`, this creates a
+component called `marker` in the directory `components/`. The component is
+placed in its own subdirectory, which typically has the following structure:
+
+#snippet(number-enabled: false)[
+  ```txt
+  components/
+    marker/
+      include/           # Public API of the component.
+        marker.h
+      src/               # Private implementation of the component.
+        marker.c
+      CMakeLists.txt     # Registers the component and its dependencies.
+      Kconfig            # Optional: Configuration options shown in menuconfig.
+      idf_component.yaml # Optional: Registry metadata and dependencies.
+  ```
+]
+
+The `CMakeLists.txt` file is used to register the component, including its
+public headers and other components it depends on. Private headers should not be
+added to any of the directories specified as part of `INCLUDE_DIRS`, and
+dependencies should be added either to `REQUIRES` or `PRIV_REQUIRES`, depending
+on whether they need to be exposed as part of the public API.
+
+#snippet[
+  ```cmake
+  idf_component_register(
+      SRCS "src/marker.c"
+      INCLUDE_DIRS "include"
+      PRIV_REQUIRES esp_driver_gpio
+  )
+  ```
+]
+
+Components can optionally provide configuration options using the `Kconfig`
+configuration system. These must be declared in a `Kconfig` file at the top
+level of the component's directory:
+
+#snippet[
+  ```txt
+  menu "Marker"
+      config MARKER_GPIO
+          int "Marker GPIO"
+          default 5 if IDF_TARGET_ESP32C6
+          default 4
+          help
+              GPIO that is driven high or low to mark measurement phases.
+  endmenu
+  ```
+]
+
+#warn-callout(title: "Configuration Caveats")[
+  Configuration options should use a unique prefix (such as `MARKER_` in the
+  example shown above) to avoid naming conflicts with other components.
+  Additionally, conditional default values must be placed before a regular
+  default value, as the first match wins.
+]
+
+To configure a component's options, either use the interactive
+`idf.py menuconfig` command, or add them to an `sdkconfig.defaults` file (note
+the `CONFIG_` prefix!):
+
+#snippet[
+  ```txt
+  CONFIG_MARKER_GPIO=10
+  ```
+]
+
+The component itself can access the configured options by including the
+`sdkconfig.h` header:
+
+#snippet[
+  ```c
+  #include "driver/gpio.h"
+  #include "marker.h"
+  #include "sdkconfig.h"
+
+  void marker_set(uint32_t level) {
+      gpio_set_level(CONFIG_MARKER_GPIO, level);
+  }
+  ```
 ]
