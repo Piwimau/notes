@@ -209,11 +209,12 @@
   body,
 )
 
-/// Renders a command snippet without line numbers.
+/// Renders a code snippet.
 ///
-/// - body (content): A raw block containing the command.
+/// - number-enabled (bool): Whether to display line numbers.
+/// - body (content): A raw block containing the code.
 /// -> content
-#let command(body) = {
-  show: codly.set_(number-enabled: false)
+#let snippet(number-enabled: true, body) = {
+  show: codly.set_(number-enabled: number-enabled)
   body
 }
