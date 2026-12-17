@@ -1,7 +1,7 @@
 #import "../templates/note.typ": *
 
 #show: note.with(
-  date: datetime(year: 2026, month: 12, day: 15),
+  date: datetime(year: 2026, month: 12, day: 17),
   tags: ("esp-idf", "esp32", "embedded"),
   title: "ESP-IDF",
 )
@@ -107,19 +107,6 @@ subshell with all tools automatically made available:
   ```
 ]
 
-To exit the subshell, use `Ctrl+D`.
-
-#tip-callout(title: "Single Command Execution")[
-  It is also possible to run just a single command inside an ESP-IDF
-  environment:
-
-  #snippet(number-enabled: false)[
-    ```sh
-    eim run <command>
-    ```
-  ]
-]
-
 Once inside an activated environment, the typical development workflow uses the
 following commands:
 
@@ -145,8 +132,7 @@ following commands:
 
   #snippet(number-enabled: false)[
     ```sh
-    idf.py -B build/<target> -D SDKCONFIG=<config> set-target <target>
-    idf.py -B build/<target> -D SDKCONFIG=<config> build
+    idf.py -B build/<target> -D SDKCONFIG=build/<target>/sdkconfig set-target <target>
     ```
   ]
 ]
@@ -159,12 +145,11 @@ the final executable. Some components are provided by ESP-IDF itself, others
 come from the #link(
   "https://components.espressif.com/",
 )[ESP Component Registry] (essentially third-party libraries), and it is also
-possible to develop specialized components for a project. Each project has a
-`main` component that requires all other components referenced by the
-application.
+possible to develop custom components for a project. Each project has a `main`
+component that requires all other components referenced by the application.
 
-By convention, components are placed in a `components/` directory on the same
-level as the project's `CMakeLists.txt`, such that they can be discovered
+By convention, custom components are placed in a `components/` directory on the
+same level as the project's `CMakeLists.txt`, such that they can be discovered
 automatically. If components are organized differently, it might be necessary to
 add the directories explicitly:
 
@@ -174,7 +159,7 @@ add the directories explicitly:
   ```
 ]
 
-To create a component, use the following command:
+To create a custom component, use the following command:
 
 #snippet(number-enabled: false)[
   ```sh
@@ -211,14 +196,19 @@ on whether they need to be exposed as part of the public API.
   idf_component_register(
       SRCS "src/marker.c"
       INCLUDE_DIRS "include"
-      PRIV_REQUIRES esp_driver_gpio
+      PRIV_REQUIRES "esp_driver_gpio"
   )
   ```
 ]
 
-Components can optionally provide configuration options using the `Kconfig`
-configuration system. These must be declared in a `Kconfig` file at the top
-level of the component's directory:
+Components can optionally provide configuration options using something called
+the _Kconfig configuration system_, which was originally developed for the Linux
+kernel, but has been adopted in other projects as well.
+
+#pagebreak()
+
+Configuration options must be declared in a `Kconfig` file at the top level of
+the component's directory:
 
 #snippet[
   ```txt
@@ -228,7 +218,7 @@ level of the component's directory:
           default 5 if IDF_TARGET_ESP32C6
           default 4
           help
-              GPIO that is driven high or low to mark measurement phases.
+              GPIO to mark measurement phases.
   endmenu
   ```
 ]
@@ -264,3 +254,30 @@ The component itself can access the configured options by including the
   }
   ```
 ]
+
+Third-party dependencies from the component registry can be added to a component
+as follows:
+
+#snippet(number-enabled: false)[
+  ```sh
+  idf.py add-dependency -p <path> <dependency>
+  ```
+]
+
+This creates an `idf_component.yml` file in the component's directory with the
+following typical content:
+
+#snippet()[
+  ```yaml
+  dependencies:
+      idf:
+          version: ">=4.1.0"
+      esp-idf-lib/bmp280: ^1.0.9
+  ```
+]
+
+On the next build, ESP-IDF automatically downloads the dependencies and puts
+them in a `managed_components/` subdirectory. Furthermore, it creates a
+`dependencies.lock` file that specifies the exact resolved versions to enable
+reproducible builds. In contrast to the `managed_components/` directory, this
+file should be added to version control.
