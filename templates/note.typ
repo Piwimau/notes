@@ -62,7 +62,7 @@
       ]
     },
   )
-  set text(font: "Aptos", hyphenate: true, lang: "en", size: 11pt)
+  set text(font: "Aptos", lang: "en", size: 11pt)
   set raw(tab-size: 4)
   show raw: set text(font: "JetBrainsMonoNL NFM", size: 9pt)
   show raw.where(block: false): box.with(
