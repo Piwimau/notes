@@ -1,7 +1,7 @@
 #import "../templates/note.typ": *
 
 #show: note.with(
-  date: datetime(year: 2026, month: 12, day: 17),
+  date: datetime(year: 2026, month: 12, day: 22),
   tags: ("esp-idf", "esp32", "embedded"),
   title: "ESP-IDF",
 )
@@ -88,18 +88,11 @@ Installations of ESP-IDF are managed using the following commands:
 == Managing Projects
 
 As ESP-IDF relies on Python scripts under the hood, many commands for project
-management require an activated environment. By default, activation scripts for
-the relevant version are written to `~/.espressif/tools/` during installation,
-which must be run in the current shell:
-
-#snippet(number-enabled: false)[
-  ```sh
-  source ~/.espressif/tools/activate_idf_<version>.sh
-  ```
-]
-
-A modern and nice alternative is to use the following command, which opens a
-subshell with all tools automatically made available:
+management require an activated environment. Although it is possible to activate
+the environment manually using an activation script (usually placed at
+`~/.espressif/tools/activate_idf_<version>.sh`), the recommended way is to use
+the following command, which opens a subshell with all tools automatically made
+available:
 
 #snippet(number-enabled: false)[
   ```sh
@@ -119,6 +112,7 @@ following commands:
   idf.py fullclean                         # Remove all build artifacts.
   idf.py size                              # Show the firmware size.
   idf.py -p /dev/<device> flash monitor    # Flash the project and show serial output.
+  idf.py -p /dev/<device> erase-flash      # Erase the flash memory.
   ```
 ]
 
@@ -133,6 +127,7 @@ following commands:
   #snippet(number-enabled: false)[
     ```sh
     idf.py -B build/<target> -D SDKCONFIG=build/<target>/sdkconfig set-target <target>
+    idf.py -B build/<target> -D SDKCONFIG=build/<target>/sdkconfig build
     ```
   ]
 ]
@@ -270,9 +265,9 @@ following typical content:
 #snippet()[
   ```yaml
   dependencies:
-      idf:
-          version: ">=4.1.0"
-      esp-idf-lib/bmp280: ^1.0.9
+    idf:
+      version: ">=4.1.0"
+    esp-idf-lib/bmp280: ^1.0.9
   ```
 ]
 
